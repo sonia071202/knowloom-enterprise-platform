@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: knowloom
+      POSTGRES_USER: knowloom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowloom -d knowloom"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  chroma:
+    image: chromadb/chroma:0.6.3
+    environment: {IS_PERSISTENT: "TRUE", ANONYMIZED_TELEMETRY: "FALSE"}
+    volumes: [chroma_data:/chroma/chroma]
+  api:
+    build: ./platform/backend
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql+psycopg://knowloom:${POSTGRES_PASSWORD:-change-me-local}@db:5432/knowloom
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      CORS_ORIGINS: http://localhost:8080
+    depends_on:
+      db: {condition: service_healthy}
+      chroma: {condition: service_started}
+    ports: ["8000:8000"]
+    volumes: [uploads_data:/app/uploads]
+  web:
+    build: ./platform/frontend
+    depends_on: [api]
+    ports: ["8080:80"]
+volumes:
+  postgres_data:
+  chroma_data:
+  uploads_data:
