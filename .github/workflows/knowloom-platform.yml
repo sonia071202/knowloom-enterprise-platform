@@ -1,0 +1,35 @@
+name: KnowLoom platform checks
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feature/knowloom-fullstack-platform"]
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "platform/**"
+      - "docker-compose.yml"
+      - ".github/workflows/knowloom-platform.yml"
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile backend
+        run: python -m compileall -q platform/backend/app
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: platform/frontend/package.json
+      - run: npm install
+      - run: npm run build
